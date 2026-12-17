@@ -1,0 +1,8 @@
+# 원본·중간 데이터는 저장소에 넣지 않음 (수업 데이터, 용량)
+/data/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+.vscode/

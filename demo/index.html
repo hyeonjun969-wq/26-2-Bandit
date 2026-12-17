@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pulse 판매자 콘솔 (데모)</title>
+<meta name="claude:search" content="판매자 입장에서 고객 Pulse 점수와 리워드 정책을 살펴보는 데모 콘솔입니다. 고객별 이벤트 로그를 재생하며 Pulse와 리워드 변화를 보고, 주간 매칭 순위가 바뀌는 과정을 애니메이션으로 확인하며, 신규 판매자 조건을 입력해 적합 고객 추천을 받습니다. 리드 마켓플레이스, CRM 대시보드와 비슷한 화면입니다.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M2 11h4l2-6 4 11 2-5h4"/></svg></span>
+    <div><b>Pulse</b><small>판매자 콘솔</small></div>
+  </div>
+  <label class="seller-pick">
+    <span>판매자 계정</span>
+    <select id="seller-select"></select>
+  </label>
+  <nav class="tabs" role="tablist" aria-orientation="vertical">
+    <button role="tab" class="tab" data-tab="customer" aria-selected="true"><svg viewBox="0 0 20 20"><path d="M3 15l4-5 3 3 6-8"/><path d="M3 17h14"/></svg>고객 Pulse 추적</button>
+    <button role="tab" class="tab" data-tab="match" aria-selected="false"><svg viewBox="0 0 20 20"><path d="M4 5h12M4 10h8M4 15h5"/></svg>매칭 순위</button>
+    <button role="tab" class="tab" data-tab="newseller" aria-selected="false"><svg viewBox="0 0 20 20"><circle cx="9" cy="9" r="5"/><path d="M13 13l4 4"/></svg>신규 판매자 추천</button>
+  </nav>
+  <div class="side-meta">
+    <span class="dot-live" aria-hidden="true"></span>
+    <p id="meta-line"></p>
+  </div>
+</aside>
+<div class="main">
+<header class="pagehead">
+  <div>
+    <h1 id="page-title">고객 Pulse 추적</h1>
+    <p id="page-desc"></p>
+  </div>
+  <span class="asof">데이터 기준 2026-07-05</span>
+</header>
+
+<!-- 1. 고객 Pulse 추적 -->
+<main id="tab-customer" class="panel">
+  <aside class="cust-list">
+    <div class="list-head">
+      <h2>고객 예시</h2>
+      <select id="cat-filter" aria-label="유형으로 거르기"></select>
+    </div>
+    <ul id="cust-items"></ul>
+  </aside>
+
+  <section class="cust-main">
+    <div class="cust-head">
+      <h2><span id="cust-id">–</span> <small id="cust-cat"></small></h2>
+      <span class="cur-time">시각 <b id="cur-time">–</b></span>
+    </div>
+    <div class="kpis">
+      <div class="kpi kpi-pulse thermo" id="thermo">
+        <span class="kpi-label">Pulse</span>
+        <div class="thermo-num"><span id="pulse-num">–</span><div class="delta-chip" id="delta-chip"></div></div>
+        <div class="thermo-bar"><div id="thermo-fill"></div><div id="thermo-ghost"></div></div>
+        <div class="thermo-scale"><span>0</span><span>38</span><span>65</span><span>100</span></div>
+      </div>
+      <div class="kpi"><span class="kpi-label">구매 확률</span><b id="pbuy">–</b><small>제안 1건당</small></div>
+      <div class="kpi"><span class="kpi-label">노쇼·불성실 확률</span><b id="pbad">–</b><small>상담 수락 시</small></div>
+      <div class="kpi"><span class="kpi-label">최초 Pulse</span><b id="first-pulse">–</b><small>첫 기록 시점</small></div>
+    </div>
+
+    <div class="player">
+      <button id="btn-reset" class="icon-btn" aria-label="처음으로"><svg viewBox="0 0 20 20"><path d="M5 4v12M15 4 7 10l8 6z"/></svg></button>
+      <button id="btn-play" class="primary play-btn"><svg viewBox="0 0 20 20" class="i-play"><path d="M6 4l10 6-10 6z"/></svg><svg viewBox="0 0 20 20" class="i-pause"><path d="M6 4v12M14 4v12"/></svg><span>재생</span></button>
+      <button id="btn-step" class="icon-btn wide">다음 사건<svg viewBox="0 0 20 20"><path d="M5 4l8 6-8 6zM15 4v12"/></svg></button>
+      <div class="seg" role="radiogroup" aria-label="재생 속도">
+        <button role="radio" data-speed="3" aria-checked="false">느리게</button>
+        <button role="radio" data-speed="8" aria-checked="true">보통</button>
+        <button role="radio" data-speed="20" aria-checked="false">빠르게</button>
+      </div>
+      <label class="chk"><input type="checkbox" id="show-week"> 주간 갱신 지점 표시</label>
+      <span class="player-pos" id="player-pos"></span>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">
+        <h3>Pulse 추이</h3>
+        <div class="legend"><span class="lg lg-pulse"></span>Pulse (P★) <span class="lg lg-v1"></span>운영 v1 점수 (참고)</div>
+      </div>
+      <svg id="pulse-chart" class="chart scrub" viewBox="0 0 900 260" role="img" aria-label="Pulse 변화 그래프. 끌어서 시점을 옮길 수 있습니다"></svg>
+      <div class="chart-title">
+        <h3 id="reward-title">이 고객에게 지금 제안하면 줄 리워드 (기대값)</h3>
+      </div>
+      <svg id="reward-chart" class="chart small" viewBox="0 0 900 120" role="img" aria-label="기대 리워드 변화 그래프"></svg>
+      <div class="tooltip" id="tt"></div>
+    </div>
+  </section>
+
+  <aside class="cust-side">
+    <div class="side-card">
+      <h3>사건 기록</h3>
+      <ol id="event-log" class="event-log"></ol>
+    </div>
+    <div class="side-card">
+      <h3>점수를 움직인 요인</h3>
+      <div id="drivers" class="drivers"></div>
+      <p class="hint" id="drivers-empty" hidden>뚜렷한 요인이 없습니다.</p>
+      <p class="hint">초록은 Pulse를 올린 요인, 빨강은 내린 요인입니다.</p>
+    </div>
+    <div class="side-card">
+      <h3>리워드 정책 결정</h3>
+      <p class="hint" id="policy-hint"></p>
+      <div id="arm-bars"></div>
+    </div>
+    <div class="side-card whatif">
+      <h3>가상 사건 넣어 보기</h3>
+      <p class="hint">7월 5일 현재 상태에 사건 하나를 더했을 때</p>
+      <div id="whatif-btns" class="whatif-btns"></div>
+      <p class="hint" id="whatif-note"></p>
+    </div>
+  </aside>
+</main>
+
+<!-- 2. 매칭 순위 변화 -->
+<main id="tab-match" class="panel" hidden>
+  <section class="match-main">
+    <div class="match-head">
+      <div>
+        <h2 id="match-title">내 상품에 맞는 고객 순위</h2>
+        <p class="hint" id="match-sub"></p>
+      </div>
+      <div class="match-ctrl">
+        <button id="m-play" class="primary play-btn"><svg viewBox="0 0 20 20" class="i-play"><path d="M6 4l10 6-10 6z"/></svg><svg viewBox="0 0 20 20" class="i-pause"><path d="M6 4v12M14 4v12"/></svg><span>1월부터 재생</span></button>
+        <input type="range" id="m-week" min="0" max="25" step="0.01" value="25" aria-label="주 선택">
+        <b id="m-week-label" class="week-label"></b>
+      </div>
+    </div>
+    <div class="weight-row">
+      <label>Pulse 비중 <input type="range" id="m-weight" min="0" max="100" value="60"> <b id="m-weight-label">60%</b></label>
+      <span class="hint">매칭 점수 = Pulse × 비중 + 판매자 적합도 × (1 − 비중)</span>
+    </div>
+    <div class="rank-head">
+      <span>순위</span><span>고객</span><span>매칭 점수 <i class="lg-p"></i>Pulse <i class="lg-f"></i>적합도</span><span>Pulse</span><span>적합도</span><span>이번 주 사건</span>
+    </div>
+    <div id="rank-list" class="rank-list"></div>
+  </section>
+  <aside class="match-side">
+    <div class="side-card">
+      <h3>이번 주 변화</h3>
+      <ul id="m-changes" class="changes"></ul>
+    </div>
+    <div class="side-card" id="m-detail">
+      <h3>고객 상세</h3>
+      <p class="hint">순위표에서 고객을 누르세요.</p>
+    </div>
+  </aside>
+</main>
+
+<!-- 3. 신규 판매자 추천 -->
+<main id="tab-newseller" class="panel" hidden>
+  <section class="ns-form side-card">
+    <h2>내 판매 조건 입력</h2>
+    <form id="ns-form">
+      <label>섹터
+        <select name="sector">
+          <option value="insurance">보험</option><option value="car">자동차</option><option value="ad">광고</option>
+        </select>
+      </label>
+      <label>상품군 <select name="product_line"></select></label>
+      <label><span id="price-label">월 보험료(원)</span> <input name="price" type="number" step="1000" value="80000"></label>
+      <div class="two">
+        <label>타깃 최소 연령 <input name="age_min" type="number" value="25" min="19" max="80"></label>
+        <label>타깃 최대 연령 <input name="age_max" type="number" value="59" min="19" max="80"></label>
+      </div>
+      <label class="ad-only">타깃 성별
+        <select name="gender"><option value="ALL">전체</option><option value="F">여성</option><option value="M">남성</option></select>
+      </label>
+      <label class="cs-only">상담사 MBTI <select name="mbti"></select></label>
+      <label class="cs-only">상담 경력(년) <input name="exp" type="number" value="5" min="0" max="40"></label>
+      <p class="error" id="ns-error" role="alert"></p>
+      <button type="submit" class="primary">적합 고객 찾기</button>
+    </form>
+  </section>
+  <section class="ns-result">
+    <div class="side-card">
+      <h3>나와 비슷한 기존 판매자</h3>
+      <p class="hint">이 판매자들에게서 상담을 끝까지 하고 구매한 고객의 특성으로 적합도를 계산합니다.</p>
+      <div id="ns-sim"></div>
+    </div>
+    <div class="side-card">
+      <div class="ns-res-head">
+        <h3>추천 고객 (7/5 현재)</h3>
+        <label>Pulse 비중 <input type="range" id="ns-weight" min="0" max="100" value="60"> <b id="ns-weight-label">60%</b></label>
+      </div>
+      <div id="ns-traits" class="traits"></div>
+      <div class="rank-head"><span>순위</span><span>고객</span><span>매칭 점수</span><span>Pulse</span><span>적합도</span><span>맞는 이유</span></div>
+      <div id="ns-list" class="rank-list"></div>
+      <p class="hint" id="ns-empty" hidden>조건에 맞는 고객이 없습니다. 타깃 연령 범위를 넓혀 보세요.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot" id="foot"></footer>
+</div>
+</div>
+<script src="data/demo_data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
