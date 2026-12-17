@@ -1,4 +1,4 @@
-# Bandit_project: Pulse 점수 + 리워드 정책 (김현준 개인 작업본)
+# Bandit_project: Pulse 점수 + 리워드 정책 
 
 Task 3 중간 보고서(팀 공동)를 바탕으로, 원본 로그부터 파이프라인을 새로 만들어 **Pulse**(고객 가치 점수)와 **리워드 정책**(A/B/C, Contextual Bandit)을 다시 설계한 작업입니다. 판매자용 웹데모도 들어 있습니다.
 
