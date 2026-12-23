@@ -18,6 +18,7 @@ def last_v1(out: pd.DataFrame, q: pd.DataFrame, tcol="t") -> pd.Series:
 def customer_snapshot(T: dict, out: pd.DataFrame, S: pd.DataFrame, customers, t) -> pd.DataFrame:
     q = pd.DataFrame({"customer_id": list(customers)})
     q["t"] = pd.Timestamp(t) if not isinstance(t, pd.Series) else t.values
+    q["t"] = q["t"].astype("datetime64[ns]")  # 이벤트 시각과 단위를 맞춤 (merge_asof 조건)
     F = FE.customer_features(T, out, q, "t", S=S).join(FE.static_customer(T, q, "t"))
     v1 = last_v1(out, q)
     newbie = T["customers"].set_index("customer_id").reindex(q.customer_id).is_backfill.eq(False).to_numpy()

@@ -25,12 +25,12 @@ def sincere_mask(d):
 
 
 def select_kappa(F, out):
-    """1~3월 학습(3/31 시점 라벨) → 4월 검증(4/30 시점 라벨). 구매 AUC + 성실 AUC 합이 최대인 κ."""
-    vstart = pd.Timestamp("2026-04-01")
+    """1~2월 학습(2/28 시점 라벨) → 3월 검증(4/30 시점 라벨). 구매 AUC + 성실 AUC 합이 최대인 κ."""
+    vstart = pd.Timestamp("2026-03-01")
     Lv = LB.labels_as_of(out, vstart - pd.Timedelta(seconds=1))
     Lt = LB.labels_as_of(out, C.TRAIN_END)
     Ftr = F[F.offer_time < vstart]
-    Fva = F[(F.offer_time >= vstart) & (F.offer_time <= C.TRAIN_END)]
+    Fva = F[(F.offer_time >= vstart) & (F.offer_time < pd.Timestamp("2026-04-01"))]
     va = Fva.merge(Lt, on="offer_id")
     cols = [c for c in D.customer_feature_cols(F, sensitive=False)
             if c not in M.POLICY_DEPENDENT + M.REDUNDANT] + ["pulse_v1"]
@@ -99,7 +99,7 @@ def apply_actions(d, acts):
     d["r_expire"] = d.h_n_expire / (d.h_n_offer + eps)
     d["r_purchase_per_complete"] = d.h_n_purchase / (d.h_n_complete + eps)
     d["r_bad"] = (d.h_n_noshow + d.h_n_sameday_cancel + d.h_n_misconduct) / (d.h_n_accept_cs + eps)
-    d["mean_srev_rel"] = d.h_srev_rel_sum / d.h_n_srev.replace(0, np.nan)
+    d["mean_srev_rel"] = d.h_srev_rel_sum / (d.h_n_srev + 2.0)
     return d
 
 
@@ -176,13 +176,14 @@ def main():
         dec[n] = pd.Series(ev.y_purchase[b].to_numpy()).groupby(q.to_numpy()).mean().tolist()
     res["decile_purchase_rate"] = dec
 
-    # ---------- 고객 단위 평가: 5/1 시점 점수 → 5/1~7/5 실제 행동 (판매자가 DB를 사는 상황)
-    evc = ev.groupby("customer_id").agg(n_offer=("offer_id", "size"), n_complete=("y_complete", "sum"),
+    # ---------- 고객 단위 평가: 5/1 시점 점수 → 이후 확정된 제안의 실제 행동 (판매자가 DB를 사는 상황)
+    evb = ev[b]  # 구매 라벨이 확정된 제안만 (분자와 분모 기준을 맞춤)
+    evc = evb.groupby("customer_id").agg(n_offer=("offer_id", "size"), n_complete=("y_complete", "sum"),
                                          n_purchase=("y_purchase", "sum"), n_bad=("y_bad", "sum"),
                                          n_misc_early=("offer_id", lambda x: 0))
-    ee = ev.merge(out[["offer_id", "misc_code"]], on="offer_id")
+    ee = evb.merge(out[["offer_id", "misc_code"]], on="offer_id")
     evc["n_early_exit"] = ee.assign(e=ee.misc_code.eq("reward_only_early_exit")).groupby("customer_id").e.sum()
-    evc["cherry_offers"] = ev.assign(c=(ev.y_complete == 1) & (ev.y_purchase == 0) & (ev.purchase_mature == 1)
+    evc["cherry_offers"] = evb.assign(c=(evb.y_complete == 1) & (evb.y_purchase == 0)
                                      ).groupby("customer_id").c.sum()
     evc["buyer"] = (evc.n_purchase > 0).astype(int)
     evc["cherry"] = ((evc.n_complete >= 2) & (evc.n_purchase == 0)).astype(int)

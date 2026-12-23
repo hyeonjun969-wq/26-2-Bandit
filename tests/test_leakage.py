@@ -65,6 +65,16 @@ def test_matured_labels_are_final(full, as_of):
         assert changed == 0, f"{y}: as_of={as_of}에 확정이라 했는데 나중에 바뀐 건 {changed}개"
 
 
+@pytest.mark.parametrize("m", ["complete_mature", "bad_mature", "faithful_mature", "purchase_mature"])
+def test_maturity_depends_only_on_time(full, m):
+    """확정 여부가 결과에 따라 갈리면 평가 표본이 치우침: 섹터 안에서 오래된 제안부터 차례로 확정돼야 함."""
+    out = full["outcomes"]
+    L = labels.labels_as_of(out, C.DATA_END)
+    d = pd.DataFrame({"s": out.sector, "t": out.offer_time, "m": L[m]})
+    for s, g in d.groupby("s"):
+        assert g[g.m == 1].t.max() < g[g.m == 0].t.min(), (m, s)
+
+
 def test_offers_not_before_feature_events(full):
     """제안 자신의 결과는 그 제안의 피처에 들어가면 안 됨: 첫 제안의 이력은 0."""
     F = full["features"].sort_values("offer_ingest")

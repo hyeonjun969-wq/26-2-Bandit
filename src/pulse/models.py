@@ -7,9 +7,9 @@
 
 최종 후보(P★)의 원점수
     raw = log P(구매) + κ · log(1 − P(불성실 | 상담 수락))
-  - P(구매): 제안 1건이 귀속 창 안의 구매로 이어질 확률 (고객 단위 피처만 사용, 섹터·리워드 미사용)
+  - P(구매): 제안 1건이 정해진 기간(30일, 광고 14일) 안의 구매로 이어질 확률 (고객 단위 피처만 사용, 섹터·리워드 미사용)
   - P(불성실 | 수락): 상담을 수락한 뒤 노쇼·당일취소·불성실 판정이 날 확률
-  - κ: 내부 검증(1~3월 학습 → 4월 검증)에서 고른 성실성 가중치
+  - κ: 내부 검증(1~2월 학습 → 3월 검증)에서 고른 성실성 가중치
 """
 from __future__ import annotations
 
@@ -40,7 +40,9 @@ POLICY_DEPENDENT = ["h_offered_reward", "h_reward_paid_sum", "h_n_offer_A", "h_n
 # 부호를 고정한 피처와 겹치는 합계·비율 (남겨 두면 제약을 우회하므로 P6에서 제외)
 REDUNDANT = ["h_n_complete", "w7d_n_complete", "w30d_n_complete", "r_complete", "h_n_srev", "h_n_purchase",
              "w7d_n_purchase", "w30d_n_purchase", "r_bad", "h_n_resp", "h_n_resp60", "w7d_n_resp", "w30d_n_resp",
-             "w7d_n_resp60", "w30d_n_resp60", "h_resp_min_sum", "h_crev_stars_sum", "h_n_crev"]
+             "w7d_n_resp60", "w30d_n_resp60", "h_resp_min_sum", "h_crev_stars_sum", "h_n_crev",
+             # 완료·구매 직후 0으로 돌아가 좋은 사건이 점수를 내리게 만드는 피처
+             "days_since_complete", "days_since_purchase"]
 
 # 행동 → 점수 방향 고정 (+1: 늘면 Pulse 상승, −1: 늘면 하락). 구매 모델 기준이며 불성실 모델은 부호를 뒤집는다.
 MONOTONE = {

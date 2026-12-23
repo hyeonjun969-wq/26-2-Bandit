@@ -30,7 +30,7 @@ def estimate(pi, arm, mu, y, qhat):
 
 
 def boot_compare(policies: dict, base: str, arm, mu, y, qhat, groups, n_boot=300, seed=0):
-    """정책별 DR·SNIPS 추정치와 CI, 기준 정책 대비 차이의 CI."""
+    """정책별 DR·SNIPS·IPS 추정치와 CI, 기준 정책 대비 차이의 CI."""
     rng = np.random.default_rng(seed)
     g = np.asarray(groups)
     uniq, inv = np.unique(g, return_inverse=True)
@@ -42,21 +42,21 @@ def boot_compare(policies: dict, base: str, arm, mu, y, qhat, groups, n_boot=300
         w, ips, dr = _terms(pi, arm, mu, y, qhat)
         T[k] = (w, w * y, dr)
     point = {k: {"DR": T[k][2].mean(), "SNIPS": T[k][1].sum() / T[k][0].sum(), "IPS": T[k][1].mean()} for k in T}
-    bs = {k: {"DR": [], "SNIPS": []} for k in T}
+    bs = {k: {"DR": [], "SNIPS": [], "IPS": []} for k in T}
     for _ in range(n_boot):
         pick = rng.integers(0, len(uniq), len(uniq))
         idx = np.concatenate([order[starts[p]:ends[p]] for p in pick])
         for k, (w, wy, dr) in T.items():
             bs[k]["DR"].append(dr[idx].mean())
+            bs[k]["IPS"].append(wy[idx].mean())
             bs[k]["SNIPS"].append(wy[idx].sum() / w[idx].sum())
     rows = []
     for k in T:
         r = {"policy": k}
-        for m in ["DR", "SNIPS"]:
+        for m in ["DR", "SNIPS", "IPS"]:
             b = np.array(bs[k][m]); bb = np.array(bs[base][m])
             r[m] = point[k][m]; r[f"{m}_lo"] = np.quantile(b, .025); r[f"{m}_hi"] = np.quantile(b, .975)
             r[f"{m}_diff"] = point[k][m] - point[base][m]
             r[f"{m}_diff_lo"] = np.quantile(b - bb, .025); r[f"{m}_diff_hi"] = np.quantile(b - bb, .975)
-        r["IPS"] = point[k]["IPS"]
         rows.append(r)
     return pd.DataFrame(rows)

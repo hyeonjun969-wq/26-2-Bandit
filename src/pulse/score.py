@@ -7,6 +7,7 @@
 """
 from __future__ import annotations
 
+import json
 import pickle
 
 import numpy as np
@@ -15,10 +16,14 @@ import pandas as pd
 from ..etl import clean, config as C, features as FE, labels as LB
 from . import data as D, models as M, snapshot as SN
 
-KAPPA = 8.0  # CP2 κ 선택 결과 (artifacts/cp2/kappa_selection.csv)
+
+def selected_kappa() -> float:
+    """CP2에서 고른 κ."""
+    return json.loads((C.ROOT / "artifacts" / "cp2" / "results.json").read_text())["kappa"]
 
 
-def star_model(F, kappa=KAPPA):
+def star_model(F, kappa=None):
+    kappa = selected_kappa() if kappa is None else kappa
     cols = [c for c in D.customer_feature_cols(F, sensitive=False) if c not in M.POLICY_DEPENDENT + M.REDUNDANT]
     return M.Composite("P_star", cols + ["pulse_v1"], kappa, monotone=True)
 
@@ -32,7 +37,8 @@ def build_all():
     return T, out, S, F
 
 
-def out_of_time_scores(F, out, months=("2026-02", "2026-03", "2026-04", "2026-05", "2026-06", "2026-07")):
+# 2월은 제외: 1/31 시점에는 구매 라벨(30일)이 확정된 상담 제안이 없어 모델을 학습할 수 없음
+def out_of_time_scores(F, out, months=("2026-03", "2026-04", "2026-05", "2026-06", "2026-07")):
     rows = []
     for m in months:
         start = pd.Timestamp(m + "-01")

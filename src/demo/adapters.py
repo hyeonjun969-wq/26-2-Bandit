@@ -58,12 +58,12 @@ def feature_label(name: str) -> str:
 
 
 class PStarPulse:
-    """최종 Pulse P★ (방향 고정 GBM, κ=8). artifacts/pulse_star.pkl"""
-    name = "P★ 방향 고정 GBM (κ=8)"
+    """최종 Pulse P★ (방향 고정 GBM). artifacts/pulse_star.pkl"""
 
     def __init__(self, T, out, S, path=None):
         self.T, self.out, self.S = T, out, S
         self.model = pickle.load(open(path or C.ROOT / "artifacts" / "pulse_star.pkl", "rb"))
+        self.name = f"P★ 방향 고정 GBM (κ={self.model.kappa:g})"
 
     def snapshot(self, customer_ids, times, S=None):
         return SN.customer_snapshot(self.T, self.out, self.S if S is None else S,

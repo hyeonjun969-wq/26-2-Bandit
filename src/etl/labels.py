@@ -9,11 +9,11 @@
 - y_complete : 유효 완료 (reward_paid 존재)
 - y_bad      : 노쇼 · 당일 취소 · 불성실 판정 중 하나
 - y_faithful : 완료했고 불성실 판정이 없음
-- y_purchase : 귀속 창 안의 구매 보고 (완료 없이 구매한 사례는 데이터에 없음)
-확정 규칙
-- 결과(완료·노쇼·취소): 제안 후 OUTCOME_MATURE_DAYS 경과 또는 결과 수신
-- 불성실: 제안 후 MISCONDUCT_MATURE_DAYS 경과 또는 판정 수신
-- 구매: 구매 보고 수신, 또는 미완료가 확정, 또는 완료 시각 + 귀속 창 + 보고 지연 여유 경과
+- y_purchase : 제안 후 PURCHASE_HORIZON_DAYS 안에 보고된 구매 (완료 없이 구매한 사례는 데이터에 없음)
+확정 규칙: 결과와 무관하게 제안 후 경과 시간만으로 정한다 (결과를 먼저 본 건만 확정하면 표본이 치우침)
+- 결과(완료·노쇼·취소): 제안 후 OUTCOME_MATURE_DAYS 경과
+- 불성실: 제안 후 MISCONDUCT_MATURE_DAYS 경과
+- 구매: 제안 후 PURCHASE_HORIZON_DAYS 경과
 """
 from __future__ import annotations
 
@@ -76,7 +76,7 @@ def labels_as_of(out: pd.DataFrame, as_of: pd.Timestamp) -> pd.DataFrame:
     out_mature_days = out.sector.map(C.OUTCOME_MATURE_DAYS)
     completed = known("t_paid")
     L["y_complete"] = completed.astype(int)
-    L["complete_mature"] = (completed | (age_days > out_mature_days)).astype(int)
+    L["complete_mature"] = (age_days > out_mature_days).astype(int)
 
     noshow = known("t_noshow")
     sameday = known("t_cancel") & out.cancel_same_day.fillna(False).astype(bool)
@@ -86,18 +86,17 @@ def labels_as_of(out: pd.DataFrame, as_of: pd.Timestamp) -> pd.DataFrame:
     L["y_cancel"] = known("t_cancel").astype(int)
     L["y_misconduct"] = misc.astype(int)
     L["y_bad"] = (noshow | sameday | misc).astype(int)
-    sinc_mature = misc | (age_days > C.MISCONDUCT_MATURE_DAYS)
+    sinc_mature = age_days > C.MISCONDUCT_MATURE_DAYS
     L["bad_mature"] = sinc_mature.astype(int)
     L["y_faithful"] = (completed & ~misc).astype(int)
     L["faithful_mature"] = sinc_mature.astype(int)
 
     # 구매 보고 시점에 완료가 아직 수신되지 않은 구매(=완료 전 구매)는 그 제안 때문이 아니므로 제외 (광고 30건)
-    purch = known("t_purch") & (out.t_paid <= out.t_purch)
-    win = out.sector.map(C.PURCHASE_WINDOW_DAYS) + out.sector.map(C.PURCHASE_REPORT_BUFFER_DAYS)
-    comp_age = (a - out.et_paid).dt.total_seconds() / 86400
-    not_completed_final = (L.complete_mature == 1) & ~completed
+    horizon = out.sector.map(C.PURCHASE_HORIZON_DAYS)
+    deadline = out.offer_time + pd.to_timedelta(horizon, unit="D")
+    purch = known("t_purch") & (out.t_paid <= out.t_purch) & (out.t_purch <= deadline)
     L["y_purchase"] = purch.astype(int)
-    L["purchase_mature"] = (purch | not_completed_final | (completed & (comp_age > win))).astype(int)
+    L["purchase_mature"] = (age_days > horizon).astype(int)
     L["purchase_amount"] = out.purch_amount.where(purch, 0.0)
 
     # 돈: (판매자 대금 − 환불) × (1 − 운영비 20%) − 지급 리워드

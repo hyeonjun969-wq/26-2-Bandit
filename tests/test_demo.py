@@ -32,6 +32,12 @@ def test_negative_whatif_never_raises_pulse(data):
             assert c["whatif"][k] <= c["now"]["pulse"] + 1e-6, (c["id"], k)
 
 
+def test_positive_whatif_never_lowers_pulse(data):
+    for c in data["pool"]:
+        for k in ("complete", "purchase", "good_review"):
+            assert c["whatif"][k] >= c["now"]["pulse"] - 1e-6, (c["id"], k)
+
+
 def test_no_sensitive_in_policy_context():
     from src.policy.final import REQUIRED
     assert not {"cs_age", "cat_gender", "cat_mbti"} & set(REQUIRED)

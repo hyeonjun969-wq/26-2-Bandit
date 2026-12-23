@@ -34,8 +34,9 @@ def main():
     print("train", len(dtr), "eval", len(dev), file=sys.stderr)
 
     om = P.OutcomeModel().fit(dtr)
+    # 마진은 환불(제안 후 최대 19.6일)까지 끝난 뒤 확정: bad_mature(25일) 사용
     ytr = margin_y(dtr).to_numpy()
-    cm = dtr.complete_mature.eq(1).to_numpy()
+    cm = dtr.bad_mature.eq(1).to_numpy()
     tab_v1 = P.TablePolicy(P.key_v1, "table_v1").fit(dtr[cm], ytr[cm])
     tab_p = P.TablePolicy(P.key_pulse, "table_pulse").fit(dtr[cm], ytr[cm])
     ts_v1 = P.LinTS("v1").fit(dtr[cm], ytr[cm] / dtr.unit_price.to_numpy()[cm])
@@ -61,7 +62,7 @@ def main():
         t["metric"] = metric
         return t
 
-    tabs = [run("margin", margin_y(dev).to_numpy(), dev.complete_mature.eq(1).to_numpy(), om.q(dev, "margin")),
+    tabs = [run("margin", margin_y(dev).to_numpy(), dev.bad_mature.eq(1).to_numpy(), om.q(dev, "margin")),
             run("purchase", dev.y_purchase.to_numpy().astype(float), dev.purchase_mature.eq(1).to_numpy(),
                 om.q(dev, "purchase")),
             run("engage", dev.db_engage.to_numpy().astype(float), dev.faithful_mature.eq(1).to_numpy(),
@@ -89,6 +90,9 @@ def main():
         dfm["g"] = (dev.sector.map({"insurance": "보험", "car": "자동차", "ad": "광고"}) + "·" + grp).values
         mix[k] = dfm.groupby("g")[PD.ARMS].mean().round(3).to_dict("index")
     res["arm_mix"] = mix
+    # 로그의 실제 완료율 (Pulse 구간 × 배정 정책)
+    res["complete_rate"] = dev[m].groupby([grp[m], "arm"]).y_complete.mean().unstack().to_dict("index")
+    res["n_margin"] = int(dev.bad_mature.sum()); res["n_train_margin"] = int(cm.sum())
 
     # 완료 가치 가정 ±30%: 정책을 그 가정으로 다시 최적화하고 평가
     rob = []
@@ -103,7 +107,7 @@ def main():
         cand = {"B0 무작위(로깅)": P.uniform(dev), "B1 항상 A": P.always("A")(dev), "B1 항상 C": P.always("C")(dev),
                 "B2' 칸별 최적 (섹터×Pulse구간)": tab_sc(dev), "B4 Thompson (Pulse 맥락)": ts_sc(dev),
                 "B5 모델 기반 최적 (DM)": pi_g}
-        mm = dev.complete_mature.eq(1).to_numpy()
+        mm = dev.bad_mature.eq(1).to_numpy()
         for k, v in cand.items():
             e = ope.estimate(v[mm], dev.arm.to_numpy()[mm], dev.propensity.to_numpy()[mm], ysc[mm], q_sc[mm])
             rob.append({"scale": sc, "policy": k, **e})
@@ -111,7 +115,7 @@ def main():
 
     # Thompson Sampling 온라인 재생 평가 (평가 구간을 시간순으로 흘려보내며 학습)
     rp = {}
-    order = dev[dev.complete_mature.eq(1)].sort_values("offer_ingest")
+    order = dev[dev.bad_mature.eq(1)].sort_values("offer_ingest")
     ym = margin_y(order).to_numpy()
     for name, feats in [("B3 Thompson (v1그룹 맥락)", "v1"), ("B4 Thompson (Pulse 맥락)", "pulse")]:
         ts = P.LinTS(feats).fit(dtr[cm], ytr[cm] / dtr.unit_price.to_numpy()[cm])

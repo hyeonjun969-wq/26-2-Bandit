@@ -10,7 +10,7 @@ import pandas as pd
 
 from ..etl import config as C
 
-POLICY_START = pd.Timestamp("2026-02-01")   # P★ out-of-time 점수가 있는 첫 달
+POLICY_START = pd.Timestamp("2026-03-01")   # P★ out-of-time 점수가 있는 첫 달
 RATE = {("high", "A"): .10, ("high", "B"): .07, ("high", "C"): .05,
         ("mid", "A"): .03, ("mid", "B"): .00, ("mid", "C"): -.02,
         ("low", "A"): -.05, ("low", "B"): -.07, ("low", "C"): -.10}

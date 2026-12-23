@@ -13,10 +13,9 @@ LOG_START = pd.Timestamp("2026-01-05 00:00:00")
 # 시간 홀드아웃: 학습 ~4/30, 평가 5/1~
 TRAIN_END = pd.Timestamp("2026-04-30 23:59:59")
 
-# 구매 귀속 창 (README): 상담 후 보험 60일, 자동차 90일, 광고 14일
-PURCHASE_WINDOW_DAYS = {"insurance": 60, "car": 90, "ad": 14}
-# 구매 보고 지연 여유. 관측 최대 지연(보험 5.8, 자동차 10.8, 광고 1.8일)에 여유를 더함
-PURCHASE_REPORT_BUFFER_DAYS = {"insurance": 8, "car": 14, "ad": 3}
+# 구매 라벨 기간: 제안 후 이 기간 안에 보고(수집)된 구매만 센다. 기간이 지나면 결과와 무관하게 확정.
+# 장기 추적된 제안 기준 포착 비율: 보험 88%, 자동차 66%, 광고 100%
+PURCHASE_HORIZON_DAYS = {"insurance": 30, "car": 30, "ad": 14}
 # 제안 결과(완료/노쇼/취소)가 확정되는 기한. 관측 최대 6.5일 → 8일
 OUTCOME_MATURE_DAYS = {"insurance": 8, "car": 8, "ad": 3}
 # 불성실 판정 지연. 관측 최대 19.6일 → 25일
