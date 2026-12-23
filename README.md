@@ -156,6 +156,6 @@ python -m src.report.figures        # 10. 핵심 그림 PNG 4개와 Word 문서
 | `src/report/` | 보고서 생성 |
 | `src/demo/` | 웹데모 어댑터·설정·데이터 빌드·번들 |
 | `demo/` | 웹데모 정적 페이지와 빌드된 데이터 |
-| `reports/` | 한 장 요약, 그림 설명 문서(`pulse_figures.docx`, `figures/`), 최종 보고서 2개, 데이터 품질 점검 |
+| `reports/` | 한 장 요약, 그림 설명 문서(`pulse_figures.docx`), 최종 보고서 2개 |
 | `artifacts/` | 학습된 모델·점수·평가 결과 |
 | `tests/` | 누수·정합성·산출물 테스트 |
