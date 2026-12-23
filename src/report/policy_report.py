@@ -179,6 +179,7 @@ Pulse 입력을 조금 고치기 전에는 +210원이었습니다. 9칸 중 3칸
 </ul>
 </main></body></html>"""
     out = C.ROOT / "reports" / "policy_report.html"
+    out.parent.mkdir(exist_ok=True)
     out.write_text(html)
     print(out)
 

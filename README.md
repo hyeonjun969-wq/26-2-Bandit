@@ -2,7 +2,7 @@
 
 Task 3 중간 보고서(팀 공동)를 바탕으로, 원본 로그부터 파이프라인을 새로 만들어 **Pulse**(고객 가치 점수)와 **리워드 정책**(A/B/C, Contextual Bandit)을 다시 설계한 작업입니다. 판매자용 웹데모도 들어 있습니다.
 
-- 결론만 보려면 한 장 요약인 `reports/summary.html`을 열어 보세요. 자세한 내용은 `reports/pulse_report.html`, `reports/policy_report.html`에 있습니다. 세 파일 모두 브라우저에서 바로 열리고, 결론이 맨 앞에 있습니다.
+- 결론은 아래 2절에 있습니다. 보고서 파일은 저장소에 넣지 않았습니다. `python -m src.report.summary`(한 장 요약)와 `python -m src.report.policy_report`는 저장소만 받아도 실행되고, `python -m src.report.pulse_report`는 수업 데이터가 필요합니다. 결과는 `reports/`에 HTML로 생깁니다.
 - 데모만 보려면 `demo/pulse_seller_demo.html`을 더블클릭하세요. 아래 [3. 웹데모 사용법](#3-웹데모-사용법)을 참고하세요.
 - 설계 결정과 변경 이력은 `PLAN.md`에 있습니다.
 
@@ -156,6 +156,6 @@ python -m src.report.figures        # 10. 핵심 그림 PNG 4개와 Word 문서
 | `src/report/` | 보고서 생성 |
 | `src/demo/` | 웹데모 어댑터·설정·데이터 빌드·번들 |
 | `demo/` | 웹데모 정적 페이지와 빌드된 데이터 |
-| `reports/` | 한 장 요약, 그림 설명 문서(`pulse_figures.docx`), 최종 보고서 2개 |
+| `reports/` | `src/report/`가 만드는 보고서 (저장소에는 없음) |
 | `artifacts/` | 학습된 모델·점수·평가 결과 |
 | `tests/` | 누수·정합성·산출물 테스트 |

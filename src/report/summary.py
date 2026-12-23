@@ -318,6 +318,7 @@ def main():
     page = lambda extra: (f'<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'  # noqa: E731
                           f'<title>Pulse 프로젝트 요약</title><style>body{{margin:0}}{CSS}{extra}</style></head><body><main class="s">{body}</main><div id="tip"></div><script>{JS}</script></body></html>')
     out = C.ROOT / "reports" / "summary.html"
+    out.parent.mkdir(exist_ok=True)
     out.write_text(page(".s{max-width:880px;margin:0 auto;padding:40px 24px 80px}"), encoding="utf-8")
     print(out)
     return page
